@@ -29,11 +29,17 @@ async function start() {
     stopAll();
     if (!user) { state.user = null; renderLogin(auth); return; }
     let ok = false;
+    let reason = '';
     try {
       const snap = await getDoc(doc(firestore, 'admins', user.uid));
-      ok = snap.exists() && snap.data().active !== false;
-    } catch { ok = false; }
-    if (!ok) { renderUnauthorized(auth, user); return; }
+      if (!snap.exists()) reason = '找不到 admins 文件（文件 ID 需與 UID 完全相同）。';
+      else if (snap.data().active === false) reason = 'admins 文件中的 active 為 false。';
+      else ok = true;
+    } catch (e) {
+      console.error('admin check failed', e);
+      reason = `讀取 admins 時發生錯誤：${e.code || ''} ${e.message || e}`;
+    }
+    if (!ok) { renderUnauthorized(auth, user, reason); return; }
     state.user = { uid: user.uid, email: user.email };
     startGlobal();
     renderShell(auth, store);
@@ -171,10 +177,12 @@ function renderLogin(auth) {
   email.focus();
 }
 
-function renderUnauthorized(auth, user) {
+function renderUnauthorized(auth, user, reason) {
   mount(root, el('div', { class: 'login-wrap' }, el('div', { class: 'login-card' },
     el('h1', { style: { fontSize: '19px' } }, '此帳號尚未獲得管理權限'),
     el('p', { class: 'small' }, `帳號：${user.email}`),
     el('p', { class: 'small muted' }, `請由系統管理者依「教師帳號建立教學」將此帳號加入 admins 集合。UID：${user.uid}`),
+    reason ? el('p', { class: 'small', style: { color: 'var(--danger)', overflowWrap: 'anywhere' } }, `診斷：${reason}`) : null,
+    el('button', { class: 'btn primary', type: 'button', style: { marginRight: '8px' }, onclick: () => location.reload() }, '重新檢查'),
     el('button', { class: 'btn', type: 'button', onclick: () => signOut(auth) }, '登出'))));
 }
