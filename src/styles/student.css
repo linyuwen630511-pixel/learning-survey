@@ -1,0 +1,51 @@
+/* ===== 學生端 ===== */
+.s-header { background: var(--navy); color: #fff; }
+.s-header-inner { max-width: 760px; margin: 0 auto; padding: 18px 20px; display: flex; align-items: center; gap: 12px; }
+.s-mark { width: 34px; height: 34px; border-radius: 8px; border: 1.5px solid var(--gold); display: grid; place-items: center; color: var(--gold); font-weight: 700; font-size: 15px; flex: none; }
+.s-header-title { font-size: 15px; line-height: 1.4; }
+.s-header-title small { display: block; opacity: .7; font-size: 12px; letter-spacing: .04em; }
+.s-main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+.s-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 28px 24px; }
+.s-card + .s-card { margin-top: 16px; }
+.s-title { font-size: 22px; margin-bottom: 18px; }
+.s-intro { font-size: 16px; line-height: 1.9; }
+.s-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+.s-actions .btn { flex: 1 1 160px; min-height: 50px; font-size: 16px; }
+.consent { margin-top: 24px; padding: 16px; border: 1px solid var(--line-2); border-radius: 8px; background: #fafbfc; }
+.privacy { margin-top: 20px; font-size: 13.5px; color: var(--muted); line-height: 1.8; }
+.privacy summary { cursor: pointer; color: var(--teal); min-height: 32px; }
+
+.progress { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0 14px; }
+.progress-bar { height: 6px; background: #e3e7ed; border-radius: 99px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--teal); border-radius: 99px; transition: width .3s; }
+.progress-text { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--muted); margin-top: 6px; }
+
+.q-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 22px 20px; }
+.q-card + .q-card { margin-top: 16px; }
+.q-num { font-size: 13px; font-weight: 700; color: var(--teal); letter-spacing: .06em; margin-bottom: 6px; }
+.q-text { font-size: 17.5px; font-weight: 500; color: var(--navy); line-height: 1.7; margin-bottom: 14px; }
+.q-req { color: var(--danger); font-size: 13px; margin-left: 6px; }
+.q-input { min-height: 220px; font-size: 16.5px; }
+.q-meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.saved-hint { color: var(--teal-2); }
+.nav-bar { display: flex; gap: 12px; margin-top: 20px; }
+.nav-bar .btn { flex: 1; min-height: 50px; font-size: 16px; }
+
+.review-item { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.review-item:last-child { border-bottom: 0; }
+.review-q { font-weight: 500; color: var(--navy); margin-bottom: 6px; }
+.review-a { background: #fafbfc; border-radius: 6px; padding: 10px 12px; }
+.review-empty { color: var(--danger); font-size: 14.5px; }
+.status-box { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 8px; margin-top: 16px; font-size: 15px; }
+.status-box.loading { background: var(--teal-soft); color: var(--teal-2); }
+.status-box.error { background: var(--danger-soft); color: var(--danger); }
+.done-mark { width: 64px; height: 64px; border-radius: 50%; background: var(--teal-soft); color: var(--teal); display: grid; place-items: center; margin: 4px auto 18px; }
+.anon-code { display: inline-block; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 22px; font-weight: 700; letter-spacing: .12em; color: var(--navy); background: var(--gold-soft); border: 1px solid var(--gold); padding: 6px 18px; border-radius: 8px; margin-top: 6px; }
+.center { text-align: center; }
+.preview-banner { background: var(--gold); color: var(--navy); text-align: center; padding: 8px; font-size: 14px; font-weight: 500; }
+
+@media (max-width: 520px) {
+  .s-card { padding: 22px 18px; }
+  .s-title { font-size: 20px; }
+  .q-text { font-size: 17px; }
+}
