@@ -183,6 +183,13 @@ function renderUnauthorized(auth, user, reason) {
     el('p', { class: 'small' }, `帳號：${user.email}`),
     el('p', { class: 'small muted' }, `請由系統管理者依「教師帳號建立教學」將此帳號加入 admins 集合。UID：${user.uid}`),
     reason ? el('p', { class: 'small', style: { color: 'var(--danger)', overflowWrap: 'anywhere' } }, `診斷：${reason}`) : null,
+    el('button', {
+      class: 'btn', type: 'button', style: { width: '100%', marginBottom: '10px' },
+      onclick: async (e) => {
+        try { await navigator.clipboard.writeText(user.uid); e.currentTarget.textContent = '✓ 已複製 UID，請到 Firestore 貼上為文件 ID'; }
+        catch { window.prompt('請按 Ctrl + C 複製下方 UID', user.uid); }
+      },
+    }, '複製我的 UID（貼到 admins 的文件 ID）'),
     el('button', { class: 'btn primary', type: 'button', style: { marginRight: '8px' }, onclick: () => location.reload() }, '重新檢查'),
     el('button', { class: 'btn', type: 'button', onclick: () => signOut(auth) }, '登出'))));
 }
