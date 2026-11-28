@@ -177,7 +177,34 @@ export const submittedCount = () => (state.responsesBlocked ? state.receipts.len
 /* ---------- 刪除整份問卷（二次確認後執行） ---------- */
 
 const SURVEY_COLS = ['surveyVersions', 'responseAnnotations', 'meaningUnits', 'codes', 'codeAssignments', 'categories', 'themes',
-  'researchMemos', 'aiSuggestions', 'anonCodes', 'versionLocks', 'analysisLogs'];
+  'researchMemos', 'aiSuggestions', 'anonCodes', 'versionLocks', 'deletedResponses', 'analysisLogs'];
+
+/* ---------- 刪除單份問卷（例如測試資料） ---------- */
+
+/**
+ * 刪除一份已提交的問卷及其分析資料。原始回答內容不保留；
+ * 同時寫入 deletedResponses 稽核紀錄（僅匿名編號、原因、日期），安全規則要求兩者同批完成。
+ * 匿名編號登記（anonCodes）保留，避免編號被重複使用。
+ */
+export async function deleteSingleResponse(r, reason) {
+  const ops = [
+    ...state.meaningUnits.filter((m) => m.responseId === r.id).map((m) => ({ type: 'delete', col: 'meaningUnits', id: m.id })),
+    ...state.assignments.filter((a) => a.responseId === r.id).map((a) => ({ type: 'delete', col: 'codeAssignments', id: a.id })),
+  ];
+  if (state.annotations[r.id]) ops.push({ type: 'delete', col: 'responseAnnotations', id: r.id });
+  await batchUpdate(ops);
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  const b = writeBatch(db);
+  b.delete(doc(db, 'responses', r.id));
+  b.delete(doc(db, 'receipts', r.id));
+  b.set(doc(db, 'deletedResponses', r.id), {
+    surveyId: r.surveyId, anonCode: r.anonCode, reason, deletedBy: state.user.uid,
+    deletedDay: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`,
+  });
+  await b.commit();
+  await logAction('delete_response', { anonCode: r.anonCode, reason, analysisItems: ops.length });
+}
 
 export async function deleteSurveyAll(surveyId, onProgress = () => {}) {
   const sRef = doc(db, 'surveys', surveyId);
