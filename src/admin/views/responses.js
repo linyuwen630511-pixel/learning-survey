@@ -1,9 +1,48 @@
-import { el, mount, icon, toast, promptDialog } from '../../lib/dom.js';
+import { el, mount, icon, toast, promptDialog, modal } from '../../lib/dom.js';
 import { countChars, downloadBlob, safeFileName } from '../../lib/util.js';
 import { errorMessage } from '../../lib/firebase.js';
 import {
   state, survey, questionsForResponse, answerOf, responseCodingProgress, codesForAnswer, setAnnotation, logAction, questionLabel,
+  deleteSingleResponse,
 } from '../store.js';
+
+/** 刪除單份問卷：選擇原因並輸入匿名編號確認 */
+async function deleteDialog(r, after) {
+  const reason = el('select', { class: 'input', 'aria-label': '刪除原因' },
+    ['測試資料', '重複填答', '學生要求撤回', '其他'].map((t) => el('option', { value: t }, t)));
+  const other = el('input', { class: 'input hidden', placeholder: '請說明原因', style: { marginTop: '8px' }, 'aria-label': '其他原因說明' });
+  reason.addEventListener('change', () => other.classList.toggle('hidden', reason.value !== '其他'));
+  const confirmInput = el('input', { class: 'input', placeholder: r.anonCode, autocomplete: 'off', 'aria-label': '輸入匿名編號確認' });
+  const msg = el('div', { class: 'small', style: { color: 'var(--danger)', minHeight: '20px', marginTop: '6px' } });
+  const ok = await modal({
+    title: `永久刪除問卷 ${r.anonCode}`,
+    body: el('div', null,
+      el('p', { class: 'small' }, `將永久刪除此份問卷的全部回答（${r.answeredCount} 題），以及它的意義單元、代碼對應、備註等分析資料。此動作無法復原。`),
+      el('p', { class: 'small muted' }, '系統會保留一筆刪除紀錄（僅匿名編號、原因與日期，不含回答內容），作為研究稽核軌跡。'),
+      el('label', { class: 'field' }, el('span', { class: 'field-label' }, '刪除原因'), reason, other),
+      el('label', { class: 'field' }, el('span', { class: 'field-label' }, `請輸入匿名編號「${r.anonCode}」以確認`), confirmInput),
+      msg),
+    actions: [
+      { label: '取消', value: false },
+      {
+        label: '永久刪除', kind: 'danger',
+        onClick: () => {
+          if (confirmInput.value.trim().toUpperCase() !== r.anonCode) { msg.textContent = '匿名編號不正確。'; return false; }
+          if (reason.value === '其他' && !other.value.trim()) { msg.textContent = '請說明刪除原因。'; return false; }
+          return true;
+        },
+      },
+    ],
+  });
+  if (!ok) return;
+  try {
+    await deleteSingleResponse(r, reason.value === '其他' ? `其他：${other.value.trim()}` : reason.value);
+    toast(`已刪除問卷 ${r.anonCode}`, 'ok');
+    if (after) after();
+  } catch (e) {
+    toast(e.code === 'permission-denied' ? '刪除被拒絕：請確認已在 Firebase 發布最新的安全規則。' : errorMessage(e), 'error');
+  }
+}
 import { pageHead, empty, blocked, chip, printNodes } from '../ui.js';
 
 let searchTerm = '';
@@ -28,7 +67,9 @@ export function render(root, { args, go }) {
         el('td', { class: 'num' }, r.totalChars),
         el('td', null, p.total ? `${p.coded}／${p.total} 題` : '—', p.total && p.coded === p.total ? el('span', { class: 'badge teal', style: { marginLeft: '6px' } }, '完成') : null),
         el('td', null, ann.note ? el('span', { class: 'small muted' }, ann.note.slice(0, 30) + (ann.note.length > 30 ? '…' : '')) : '—'),
-        el('td', null, el('button', { class: 'btn xs', type: 'button', onclick: () => go(`#/responses/${r.id}`) }, '查看完整回答')));
+        el('td', null, el('div', { class: 'row', style: { gap: '4px' } },
+          el('button', { class: 'btn xs', type: 'button', onclick: () => go(`#/responses/${r.id}`) }, '查看完整回答'),
+          el('button', { class: 'btn xs', type: 'button', style: { color: 'var(--danger)' }, 'aria-label': `刪除 ${r.anonCode}`, title: '刪除此份問卷', onclick: () => deleteDialog(r) }, icon('trash', 13)))));
     }) : el('tr', null, el('td', { colspan: 6 }, empty(state.responses.length ? '找不到符合的匿名編號' : '尚無提交的問卷'))));
   };
   searchBox.addEventListener('input', () => { searchTerm = searchBox.value; draw(); });
@@ -118,6 +159,10 @@ function renderDetail(root, id, go) {
         class: `btn sm ${ann.important ? 'on' : ''}`, type: 'button', 'aria-pressed': String(!!ann.important),
         onclick: async () => { await setAnnotation(r.id, { important: !ann.important }); await logAction('mark_important', { responseId: r.id, value: !ann.important }); },
       }, icon('star', 15), ann.important ? '已標記為重要資料' : '標記重要資料'),
+      el('button', {
+        class: 'btn sm', type: 'button', style: { color: 'var(--danger)' },
+        onclick: () => deleteDialog(r, () => go('#/responses')),
+      }, icon('trash', 15), '刪除此份問卷'),
       el('button', { class: 'btn sm', type: 'button', onclick: doPrint }, icon('print', 15), '列印／另存PDF'),
       el('button', {
         class: 'btn sm', type: 'button',
